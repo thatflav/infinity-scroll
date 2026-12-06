@@ -4,7 +4,7 @@ Scroll Through Japan is a local, desktop-first photo gallery for discovering lan
 
 ## View online
 
-- [Scroll Through Japan on Netlify](https://affectionate-noether-8b8085.netlify.app/)
+- [Scroll Through Japan on Netlify](https://scroll-through-japan-demo.netlify.app/)
 - [Unsplash](https://unsplash.com/) is an optional photo source. Each Unsplash preview links to the original photo and credits the photographer.
 
 ## Run locally
