@@ -2,6 +2,11 @@
 
 Scroll Through Japan is a local, desktop-first photo gallery for discovering landscape photos of Japan. One continuous feed takes you through city streets, mountain towns, coastlines, and countryside. Click any photo to open its original source page in a new tab.
 
+## View online
+
+- [Scroll Through Japan on Netlify](https://affectionate-noether-8b8085.netlify.app/)
+- [Unsplash](https://unsplash.com/) is an optional photo source. Each Unsplash preview links to the original photo and credits the photographer.
+
 ## Run locally
 
 Requires Node.js 22 or newer and npm.
@@ -23,11 +28,17 @@ To enable Unsplash, copy `.env.example` to `.env` and set `UNSPLASH_ACCESS_KEY`.
 - Photos reserve their space before loading. A preview fades in from its dominant color when the provider supplies one. A broken image is removed independently of the rest of the batch.
 - The vertical title masks a Three.js flag with animated cloth shading. Reduced motion or unavailable WebGL uses the static title. Reduced motion also skips the photo fade.
 
+## Netlify deployment
+
+Run `npm run build` to prepare the static site in `dist/`. Netlify serves those files and runs the function in `netlify/functions/photos.js` at `/api/photos`. The hosted function uses Netlify Blobs to keep the last successful batch of URLs and metadata.
+
+Set `UNSPLASH_ACCESS_KEY` in Netlify’s environment settings to enable Unsplash on the hosted site. Without the key, the public gallery uses Commons and Openverse.
+
 ## Read the code in this order
 
 1. [`public/index.html`](public/index.html) defines the title, gallery, and sentinel. The sentinel is an empty element at the end of the gallery.
 2. [`public/gallery.js`](public/gallery.js) fetches `/api/photos?page=1`, builds links and images, and watches the sentinel with Intersection Observer. When the sentinel is within 700 pixels of the viewport, the gallery asks for the next page.
-3. [`server.js`](server.js) serves the page, asks the providers for a batch, and saves the last successful response.
+3. [`server.js`](server.js) serves the page, calls [`photo-feed.js`](photo-feed.js) to select providers, and saves the last successful response.
 4. [`photo-sources.js`](photo-sources.js) gives all three providers the same response shape. A photo has an ID, preview URL, source page, dimensions, and description. Unsplash also supplies a placeholder color.
 5. [`public/flag.js`](public/flag.js) is an optional visual layer. To practice rebuilding just the gallery, leave out its script tag. The title still has a static flag from CSS.
 

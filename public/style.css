@@ -62,9 +62,29 @@ main {
   width: min(1120px, calc(100% - 2 * var(--page-gutter)));
   margin: 16px auto 0;
 }
+figure { margin: 0 0 clamp(24px, 4vw, 46px); }
+figcaption, .privacy-link {
+  color: #bfc3ba;
+  font-size: .8rem;
+}
+figcaption { margin-top: 8px; text-align: right; }
+.credit-logo {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 3px;
+  background: #e8e8ed;
+  vertical-align: middle;
+}
+figcaption a, .privacy-page a { color: inherit; }
+.privacy-link {
+  display: block;
+  width: fit-content;
+  margin: 0 0 10px auto;
+}
+.privacy-page { padding: 0; }
+.privacy-page main { max-width: 680px; padding: 24px 0; line-height: 1.65; }
 .photo {
   display: block;
-  margin-bottom: clamp(24px, 4vw, 46px);
   border-radius: 12px;
   overflow: hidden;
 }

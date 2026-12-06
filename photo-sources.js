@@ -43,7 +43,7 @@ export async function fetchUnsplash(count) {
   }
   if (!upstream.ok) throw new Error('Unsplash returned HTTP ' + upstream.status);
   const photos = await upstream.json();
-  return photos.map(photo => ({
+  return photos.filter(photo => photo.user?.name && photo.user.links?.html).map(photo => ({
     id: photo.id,
     width: photo.width,
     height: photo.height,
@@ -51,6 +51,8 @@ export async function fetchUnsplash(count) {
     color: /^#[\da-f]{6}$/i.test(photo.color) ? photo.color : '#262923',
     description: photo.alt_description || photo.description || 'Landscape photograph of Japan',
     source: photo.links.html,
+    photographer: photo.user.name,
+    photographerUrl: photo.user.links.html,
   }));
 }
 

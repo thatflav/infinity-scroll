@@ -11,12 +11,8 @@ function httpsUrl(value) {
   return url?.protocol === 'https:' ? url : null;
 }
 
-// Reserve the image space and reveal the photo once it loads.
-function renderPhoto(photo) {
-  const destination = httpsUrl(photo.source);
-  const preview = httpsUrl(photo.image);
-  if (!destination || !preview) return null;
-
+// Build an external link and identify referrals to Unsplash.
+function externalLink(destination, label = '') {
   if (destination.hostname === 'unsplash.com') {
     destination.searchParams.set('utm_source', 'infinity_scroll_2');
     destination.searchParams.set('utm_medium', 'referral');
@@ -26,6 +22,23 @@ function renderPhoto(photo) {
   link.href = destination.href;
   link.target = '_blank';
   link.rel = 'noopener noreferrer';
+  link.textContent = label;
+  return link;
+}
+
+// Reserve the image space and credit Unsplash photographers.
+function renderPhoto(photo) {
+  const destination = httpsUrl(photo.source);
+  const preview = httpsUrl(photo.image);
+  if (!destination || !preview) return null;
+
+  const unsplash = destination.hostname === 'unsplash.com';
+  const photographer = httpsUrl(photo.photographerUrl);
+  // Older cached Unsplash photos did not store their credit details.
+  if (unsplash && (!photo.photographer || photographer?.hostname !== 'unsplash.com')) return null;
+
+  const figure = document.createElement('figure');
+  const link = externalLink(destination);
   link.className = 'photo';
   link.style.backgroundColor = photo.color || '#262923';
 
@@ -36,10 +49,26 @@ function renderPhoto(photo) {
   image.loading = seen.size === 0 ? 'eager' : 'lazy';
   image.decoding = 'async';
   image.addEventListener('load', () => image.classList.add('is-loaded'), { once: true });
-  image.addEventListener('error', () => link.remove(), { once: true });
+  image.addEventListener('error', () => figure.remove(), { once: true });
   image.src = preview.href;
   link.append(image);
-  return link;
+  figure.append(link);
+
+  if (unsplash) {
+    const caption = document.createElement('figcaption');
+    const unsplashLink = externalLink(new URL('https://unsplash.com/'));
+    unsplashLink.className = 'credit-logo';
+    const logo = document.createElement('img');
+    logo.src = '/unsplash.svg';
+    logo.alt = 'Unsplash';
+    logo.width = 12;
+    logo.height = 12;
+    unsplashLink.append(logo);
+    caption.append('Photo by ', externalLink(photographer, photo.photographer), ' on ', unsplashLink);
+    figure.append(caption);
+  }
+
+  return figure;
 }
 
 // Append valid photos that have not appeared during this visit.
@@ -47,10 +76,10 @@ function appendPhotos(batch) {
   const fragment = document.createDocumentFragment();
   for (const photo of batch) {
     if (seen.has(photo.id)) continue;
-    const link = renderPhoto(photo);
-    if (!link) continue;
+    const figure = renderPhoto(photo);
+    if (!figure) continue;
     seen.add(photo.id);
-    fragment.append(link);
+    fragment.append(figure);
   }
   const count = fragment.childElementCount;
   gallery.append(fragment);

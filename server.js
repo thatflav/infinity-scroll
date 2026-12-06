@@ -2,10 +2,12 @@ import { createServer } from 'node:http';
 import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 
-import { fetchUnsplash, fetchCommons, fetchOpenverse } from './photo-sources.js';
+import { getBatch, readPage } from './photo-feed.js';
 
 const assets = new Map([
   ['/', ['./public/index.html', 'text/html']],
+  ['/privacy.html', ['./public/privacy.html', 'text/html']],
+  ['/unsplash.svg', ['./public/unsplash.svg', 'image/svg+xml']],
   ['/style.css', ['./public/style.css', 'text/css']],
   ['/gallery.js', ['./public/gallery.js', 'text/javascript']],
   ['/flag.js', ['./public/flag.js', 'text/javascript']],
@@ -29,38 +31,13 @@ async function saveBatch(batch) {
   }
 }
 
-// Try live providers in order, then read the last good batch.
-async function getBatch(count, page) {
-  const photos = [];
-  const sources = [];
-  const providers = [
-    ['unsplash', fetchUnsplash],
-    ['commons', fetchCommons],
-    ['openverse', fetchOpenverse],
-  ];
-  for (const [source, fetchBatch] of providers) {
-    try {
-      const batch = await fetchBatch(count - photos.length, page);
-      if (!batch.length) continue;
-      photos.push(...batch);
-      sources.push(source);
-      if (source === 'unsplash' || photos.length >= count) break;
-    } catch (error) {
-      console.error(source + ': ' + error.message);
-    }
-  }
-
-  if (photos.length) {
-    try {
-      await saveBatch(photos);
-    } catch (error) {
-      console.error('Photo cache write failed:', error.message);
-    }
-    return { photos, source: sources.join(', ') };
-  }
-
-  return { photos: JSON.parse(await readFile(cacheFile, 'utf8')), source: 'cache' };
-}
+const diskCache = {
+  save: saveBatch,
+  // Read the last successful batch saved by the local server.
+  async load() {
+    return JSON.parse(await readFile(cacheFile, 'utf8'));
+  },
+};
 
 // Serve the photo API and explicitly listed assets over loopback.
 async function handleRequest(request, response) {
@@ -72,9 +49,7 @@ async function handleRequest(request, response) {
   try {
     const url = new URL(request.url, 'http://localhost');
     if (url.pathname === '/api/photos') {
-      const requestedPage = Number(url.searchParams.get('page'));
-      const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
-      const { photos, source } = await getBatch(page === 1 ? 5 : 30, page);
+      const { photos, source } = await getBatch(readPage(url), diskCache);
 
       response.writeHead(200, {
         'Content-Type': 'application/json; charset=utf-8',
